@@ -23,8 +23,9 @@ DataBase::DataBase() {
     this->db.open();
 
     QSqlQuery query(this->db);
-    this->db.transaction();
     if (
+        // Take the write lock up front. A deferred transaction that reads first fails at once with "database is locked" when another thread writes.
+        query.exec("BEGIN IMMEDIATE;") &&
         query.exec("PRAGMA auto_vacuum = FULL;") &&
         query.exec(R"(
             CREATE TABLE IF NOT EXISTS Meta (

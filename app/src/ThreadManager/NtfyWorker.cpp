@@ -11,6 +11,7 @@
 #include <QApplication>
 #include <QString>
 #include <QThread>
+#include <optional>
 
 namespace NtfyWorker {
     BaseWorker::BaseWorker(const ConnectionOptions& options, QObject* parent): QObject(parent), options(options) {}
@@ -95,7 +96,8 @@ namespace NtfyWorker {
         if (!this->running) { return 0; }
 
         Logger& logger = Logger::get();
-        DataBase db;
+        // Opening the database also writes to it. Only do that for real messages, not for every keepalive.
+        std::optional<DataBase> db;
 
         for (const std::string& line: data) {
             if (line.empty()) { continue; }
@@ -106,13 +108,14 @@ namespace NtfyWorker {
                     try {
                         NtfyNotification notification(jsonData, this->options.domain, this->options.topic);
                         QMetaObject::invokeMethod(QApplication::instance(), [notification]() { NotificationManager::generalNotification(notification); });
-                        db.enqueueNotification(notification);
+                        if (!db.has_value()) { db.emplace(); }
+                        db->enqueueNotification(notification);
                     } catch (const NtfyNotificationException& e) { logger.error("Failed to parse notification: " + std::string(e.what())); }
                 }
             } catch (const nlohmann::json::parse_error& e) { logger.error("Malformed JSON data from notification source " + this->options.workerName + ": " + e.what()); }
         }
 
-        db.commitNotificationQueue();
+        if (db.has_value()) { db->commitNotificationQueue(); }
 
         return size * nmemb;
     }
@@ -141,7 +144,8 @@ namespace NtfyWorker {
         if (!this->running) { return 0; }
 
         Logger& logger = Logger::get();
-        DataBase db;
+        // Opening the database also writes to it. Only do that for real messages, not for every keepalive.
+        std::optional<DataBase> db;
 
         for (const std::string& line: data) {
             if (line.empty()) { continue; }
@@ -152,13 +156,14 @@ namespace NtfyWorker {
                     try {
                         NtfyNotification notification(jsonData, this->options.domain, this->options.topic);
                         QMetaObject::invokeMethod(QApplication::instance(), [notification]() { NotificationManager::generalNotification(notification); });
-                        db.enqueueNotification(notification);
+                        if (!db.has_value()) { db.emplace(); }
+                        db->enqueueNotification(notification);
                     } catch (const NtfyNotificationException& e) { logger.error("Failed to parse notification: " + std::string(e.what())); }
                 }
             } catch (const nlohmann::json::parse_error& e) { logger.error("Malformed JSON data from notification source " + this->options.workerName + ": " + e.what()); }
         }
 
-        db.commitNotificationQueue();
+        if (db.has_value()) { db->commitNotificationQueue(); }
 
         return size * nmemb;
     }
