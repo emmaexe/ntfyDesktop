@@ -55,6 +55,7 @@ MainWindow::MainWindow(std::shared_ptr<ThreadManager> threadManager, KAboutData&
     this->showHideQAction = new QAction(QIcon(":/icons/ntfy-symbolic.svg"), QAction::tr("Show/hide window"), this);
     QObject::connect(this->showHideQAction, &QAction::triggered, this, &MainWindow::showHideAction);
     this->trayMenu->addAction(this->showHideQAction);
+    this->trayMenu->addAction(this->ui->historyAction);
     this->trayMenu->addAction(this->ui->restartAction);
     this->trayMenu->addAction(this->ui->exitAction);
 
