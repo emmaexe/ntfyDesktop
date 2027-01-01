@@ -87,6 +87,9 @@ namespace NtfyWorker {
                 logger.error("curl error: " + exitData.errors.back().what);
             }
         }
+
+        // Stopped on purpose (settings saved, app closed): earlier errors were already handled by reconnecting, so this is not a failure.
+        if (!this->running) { exitData.fatalError = false; }
     }
 
     size_t NtfyWorker::writeCallback(char* ptr, size_t size, size_t nmemb, void* userdata) {
